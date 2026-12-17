@@ -4,7 +4,7 @@
    Códigos dos serviços: social, identidade, landing, site, siteia, logo, posts
    ========================================================================== */
 window.PRECOS = {
-  descontoAvista: 5, // % de desconto no Pix à vista (só landing page e site institucional)
+  descontoAvista: 0, // sem desconto à vista: o Clube já dá a vantagem
   limiteCredito: 50, // o crédito do Clube cobre no máximo 50% do projeto
   validadeDias: 7,   // o orçamento vale por 7 dias a partir da data de emissão
   servicos: {
@@ -24,7 +24,7 @@ window.PRECOS = {
         'Postagem com legendas e hashtags que ajudam no SEO das suas redes',
         'O prazo conta a partir do envio da copy'
       ],
-      destaque: 'Contrato mínimo de 3 meses. Pagando os 3 meses à vista no Pix, você tem 5% de desconto.'
+      destaque: 'Contrato mínimo de 3 meses.'
     },
     identidade: {
       nome: 'Identidade visual',

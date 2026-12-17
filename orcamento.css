@@ -472,3 +472,9 @@
 .rec-price-v { font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 700; line-height: 1.1; color: var(--text); }
 .rec-price-s { color: var(--muted); font-size: .92rem; }
 .paygrid--1 { grid-template-columns: minmax(0, 560px); }
+
+
+/* Tela de obrigado depois de aprovar o orçamento: o mesmo quadro arredondado do fechamento da página */
+.aprovado { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(8,8,8,.78); backdrop-filter: blur(6px); overflow: auto; }
+.aprovado[hidden] { display: none; }
+.aprovado-in { width: 100%; max-width: 640px; }

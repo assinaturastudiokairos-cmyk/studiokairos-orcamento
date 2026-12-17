@@ -78,7 +78,7 @@
     if (esp) {
       S = (esp.itens || []).slice(0, 12).map(function (it) {
         var valor = Math.max(0, Number(it.valor) || 0), base = P.servicos[it.cod];
-        if (base) return Object.assign({}, base, { total: valor, valorTexto: money(valor), totalNota: '' });
+        if (base) return Object.assign({}, base, { total: valor, valorTexto: (esp.app && base.mensal) ? money(valor / 3) + ' por mês' : money(valor), totalNota: '' }, esp.app ? { cartao: 0, cartaoTexto: '', soAvista: false } : {});
         return { nome: String(it.nome || 'Serviço').slice(0, 60), desc: String(it.desc || '').slice(0, 200), icone: 'pagina', valorTexto: money(valor), total: valor, prazo: String(it.prazo || 'combinado').slice(0, 30), itens: (it.itens || []).slice(0, 8).map(function (x) { return String(x).slice(0, 120); }) };
       });
       if (!S.length) return;
@@ -111,9 +111,10 @@
     }
 
     // Social Media é mensal: não entra na soma dos projetos (para não assustar com o total dos 3 meses)
-    var projS = esp ? S : S.filter(function (s) { return !s.mensal; });
-    var recS = esp ? [] : S.filter(function (s) { return s.mensal; });
-    var soloSocial = !esp && !projS.length && recS.length > 0;
+    var usaMensal = !esp || esp.app;
+    var projS = !usaMensal ? S : S.filter(function (s) { return !s.mensal; });
+    var recS = !usaMensal ? [] : S.filter(function (s) { return s.mensal; });
+    var soloSocial = usaMensal && !projS.length && recS.length > 0;
     var base = soloSocial ? recS : projS;
     var soma = base.reduce(function (t, s) { return t + s.total; }, 0);
     var cred = Math.max(0, Math.min(Number(esp ? esp.credito : q.get("c")) || 0, Math.floor(soma * (P.limiteCredito || 50) / 100))); // crédito do Clube, no máximo 50% do projeto
@@ -191,7 +192,8 @@
     if (pagEsp.length) {
       // condição combinada só para este cliente: os cartões vêm prontos do CRM
       pagEsp.forEach(function (p, i) {
-        pay(i === 0, i === 0 ? 'Condição exclusiva' : '', String(p.titulo || '').slice(0, 60), String(p.destaque || '').slice(0, 40), String(p.pequeno || '').slice(0, 40), '', String(p.nota || '').slice(0, 200), p.riscado === true);
+        var temNum = typeof p.valorNum === 'number';
+        pay(i === 0, i === 0 ? 'Condição exclusiva' : '', String(p.titulo || '').slice(0, 60), temNum ? money(p.valorNum) : String(p.destaque || '').slice(0, 40), temNum ? (p.originalNum ? money(p.originalNum) : '') : String(p.pequeno || '').slice(0, 40), '', String(p.nota || '').slice(0, 200), temNum ? !!p.originalNum : p.riscado === true);
       });
       if (grid.children.length === 3) grid.classList.add('paygrid--3');
       // a observação da Gabi vira um destaque dentro do próprio cartão da condição combinada
@@ -207,43 +209,21 @@
       if (fechar) fechar.textContent = 'Condição exclusiva, criada especialmente para você. É só aprovar que a gente já começa.';
     } else if (soloSocial) {
       var mes = recS[0].total / 3;
-      var mesPix = Math.round(mes * (1 - P.descontoAvista / 100));
-      pay(false, '', 'Mês a mês', money(mesPix), 'no 1º mês, no Pix', P.descontoAvista + '% de desconto no primeiro pagamento no Pix',
-        'Nos outros meses: ' + money(mes) + ' por mês.');
-      pay(true, 'Melhor opção', '3 meses à vista, no Pix', money(avista), money(soma),
-        P.descontoAvista + '% de desconto · economize ' + money(soma - avista),
-        'Pagamento único na aprovação do orçamento. Cobre os 3 meses do contrato.', true);
-      byId('payExtra').hidden = true; // não repete o que os cartões já dizem
+      pay(false, '', 'Mês a mês', money(mes), 'por mês', '', 'Contrato mínimo de 3 meses. Depois, segue mês a mês.');
+      pay(false, '', '3 meses à vista', money(soma), '', '', 'Pagamento único na aprovação do orçamento. Cobre os 3 meses do contrato.');
+      byId('payExtra').hidden = true;
       var fecharS = document.querySelector('#fechar .lead');
-      if (fecharS) fecharS.textContent = 'Social Media por ' + money(mes) + ' por mês (com ' + P.descontoAvista + '% de desconto no primeiro pagamento no Pix), contrato mínimo de 3 meses. Ou ' + money(avista) + ' pagando os 3 meses à vista no Pix. É só aprovar que a gente já começa.';
+      if (fecharS) fecharS.textContent = 'Social Media por ' + money(mes) + ' por mês, contrato mínimo de 3 meses. Ou ' + money(soma) + ' pagando os 3 meses de uma vez. É só aprovar que a gente já começa.';
     } else {
-      var temDesc = avista < soma;
-      pay(temDesc, temDesc ? 'Melhor opção' : '', 'No Pix, à vista', money(avista), temDesc ? money(soma) : '',
-        temDesc ? (todosComDesc ? P.descontoAvista + '% de desconto · economize ' : 'Desconto à vista · economize ') + money(soma - avista) : '',
-        'Pagamento único na aprovação do orçamento.', true);
-      // Pix em 2 vezes: só landing page e site; identidade, logo e design de posts não têm (o CRM pode liberar ou bloquear: d2=1 ou d2=0)
-      var d2 = q.get('d2'), semDuasVezes = d2 === '0' || (d2 !== '1' && projS.some(function (s) { return s.semPixEmDuasVezes; }));
-      if (!temSocial && !semDuasVezes) {
-        pay(false, '', 'No Pix, em 2 vezes', money(soma / 2), '+ ' + money(soma / 2), '',
-          'Metade na entrada e metade na entrega final. O primeiro pagamento é antes de começar.');
-      }
-      // site com IA: só à vista no Pix (sem cartão), quando todos os serviços do orçamento são assim
-      var soAvistaTudo = projS.length > 0 && projS.every(function (s) { return s.soAvista; });
-      if (!soAvistaTudo) {
-        pay(false, '', 'No cartão', money(cartao), cartaoDefinido ? (base.every(function (s) { return s.cartaoTexto; }) ? base[0].cartaoTexto : 'em até 5x sem juros') : '', '',
-          cartaoDefinido ? 'Pagamento parcelado no cartão de crédito.' : 'Parcelado com os juros da maquininha do seu cartão.');
-      }
+      pay(false, '', 'Valor do projeto', money(soma), '', '', 'Pagamento único na aprovação do orçamento.');
+      pay(false, '', 'No cartão', money(cartao), cartaoDefinido ? (base.every(function (s) { return s.cartaoTexto; }) ? base[0].cartaoTexto : 'em até 5x') : '', '',
+        cartaoDefinido ? 'Pagamento parcelado no cartão de crédito.' : 'Parcelado no cartão de crédito, com as taxas do link de pagamento.');
       if (grid.children.length === 3) grid.classList.add('paygrid--3');
       if (grid.children.length === 1) grid.classList.add('paygrid--1');
-      var extra = recS.length ? 'O Social Media é à parte: ' + money(recS[0].total / 3) + ' por mês, ou ' + money(Math.round(recS[0].total * (1 - P.descontoAvista / 100))) + ' pagando os 3 meses à vista no Pix.' : '';
+      var extra = recS.length ? 'O Social Media é à parte: ' + money(recS[0].total / 3) + ' por mês, com contrato mínimo de 3 meses.' : '';
       byId('payExtra').textContent = extra; byId('payExtra').hidden = !extra;
-      byId('totalTxt').textContent = money(soma);
-      byId('totalPix').textContent = money(avista);
-      // sem desconto à vista: não repete o mesmo valor duas vezes
-      if (avista >= soma) {
-        var fecharP = document.querySelector('#fechar .lead');
-        if (fecharP) fecharP.textContent = 'Projeto completo por ' + money(soma) + (soAvistaTudo ? ', com pagamento à vista no Pix' : '') + '. É só aprovar que a gente já começa.';
-      }
+      var fecharP = document.querySelector('#fechar .lead');
+      if (fecharP) fecharP.textContent = 'Projeto completo por ' + money(soma) + '. É só aprovar que a gente já começa.';
     }
 
     var host = S.filter(function (s) { return s.hospedagem; });
@@ -339,22 +319,63 @@
     }
   }
 
-  /* ---------- Começo: com ?o=CODIGO busca a condição especial no CRM; sem ele, monta direto ---------- */
+  /* ---------- Começo: com ?o=CODIGO busca o orçamento no Kairós Central (e, se não achar, no CRM antigo); sem ele, monta direto ---------- */
+  var APP_RPC = 'https://pnvorjqqgbvgucdntclr.supabase.co/rest/v1/rpc/';
+  var APP_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBudm9yanFxZ2J2Z3VjZG50Y2xyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzMDYyNzYsImV4cCI6MjEwODg4MjI3Nn0.-0is9MQLwvybuFJWodTPZN1oBC1J-5OqPCpP-qPhK0w';
   var CRM_API = 'https://crm-studio-kairos.vercel.app/api/orcamento/ver?c=';
+  var codigoApp = null;
+  function rpc(nome, corpo) {
+    return fetch(APP_RPC + nome, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'apikey': APP_KEY, 'Authorization': 'Bearer ' + APP_KEY }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
   function comecar(esp) { datas(esp); renderizar(esp); revelar(); }
+  function naoDisponivel() {
+    var h = document.querySelector('.phead-inner h1');
+    if (h) h.textContent = 'Este orçamento não está disponível.';
+    var l = document.querySelector('.phead-inner .lead');
+    if (l) l.textContent = 'O link pode estar incorreto ou ter expirado. Fale com a gente pelo WhatsApp.';
+    document.querySelectorAll('main > section:not(.phead)').forEach(function (s) { s.hidden = true; });
+  }
   var codigo = new URLSearchParams(location.search).get('o');
   if (codigo && /^[a-z0-9]{10,24}$/i.test(codigo)) {
-    fetch(CRM_API + encodeURIComponent(codigo), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('nao_encontrado'); return r.json(); })
-      .then(function (esp) { comecar(esp); })
-      .catch(function () {
-        var h = document.querySelector('.phead-inner h1');
-        if (h) h.textContent = 'Este orçamento não está disponível.';
-        var l = document.querySelector('.phead-inner .lead');
-        if (l) l.textContent = 'O link pode estar incorreto ou ter expirado. Fale com a gente pelo WhatsApp.';
-        document.querySelectorAll('main > section:not(.phead)').forEach(function (s) { s.hidden = true; });
-      });
+    rpc('kc_orcamento_esp', { p_codigo: codigo }).then(function (esp) {
+      if (esp && esp.app) { codigoApp = codigo; return esp; }
+      return fetch(CRM_API + encodeURIComponent(codigo), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('nao_encontrado'); return r.json(); });
+    }).then(function (esp) { comecar(esp); }).catch(naoDisponivel);
   } else {
     comecar(null);
   }
+
+  /* ---------- Aprovar orçamento: registra no Kairós Central e mostra a tela de obrigado, com o WhatsApp para o próximo passo ---------- */
+  (function () {
+    var tela = document.getElementById('aprovado');
+    if (!tela) return;
+    var zap = document.getElementById('apZap'), titulo = document.getElementById('apTitulo'), texto = document.getElementById('apTexto');
+    var fone = '5511925045262';
+    function abrir(ok, msgErro) {
+      if (ok) {
+        titulo.textContent = 'Tudo pronto para dar o start.';
+        texto.textContent = 'Obrigado pela confiança, seu orçamento foi aprovado. Chame a gente no WhatsApp para combinar o pagamento e começar.';
+        zap.hidden = false;
+        zap.href = 'https://api.whatsapp.com/send/?phone=%2B' + fone + '&text=' + encodeURIComponent('Orçamento aprovado ✅ Pode me mandar o link de pagamento?') + '&type=phone_number&app_absent=0';
+      } else {
+        titulo.textContent = 'Não foi possível aprovar';
+        texto.textContent = msgErro || 'Tente de novo ou fale com a gente pelo WhatsApp.';
+        zap.hidden = false;
+        zap.href = 'https://api.whatsapp.com/send/?phone=%2B' + fone + '&text=' + encodeURIComponent('Olá, quero aprovar o orçamento.') + '&type=phone_number&app_absent=0';
+      }
+      tela.hidden = false;
+      zap.focus();
+    }
+    document.querySelectorAll('a[href*="Or%C3%A7amento+Aprovado"]').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        if (!codigoApp) return; // sem orçamento do app: segue direto para o WhatsApp, como antes
+        ev.preventDefault();
+        rpc('kc_orcamento_aprovar', { p_codigo: codigoApp }).then(function (r) {
+          if (r && r.ok) abrir(true); else abrir(false, r && r.erro === 'validade' ? 'Este orçamento expirou. Fale com a gente para atualizar os valores.' : '');
+        });
+      });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tela.hidden = true; });
+  })();
 })();

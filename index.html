@@ -197,7 +197,7 @@
       <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
       <span class="tag">Vamos começar?</span>
       <h2 class="title">Tudo pronto para dar o start.</h2>
-      <p class="lead">Projeto completo por <b id="totalTxt">R$ [valor]</b> (ou <b id="totalPix">R$ [valor à vista]</b> pagando à vista no Pix). É só aprovar que a gente já começa.</p>
+      <p class="lead">Projeto completo por <b id="totalTxt">R$ [valor]</b>. É só aprovar que a gente já começa.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="https://api.whatsapp.com/send/?phone=%2B5511925045262&amp;text=Or%C3%A7amento+Aprovado%E2%9C%85&amp;type=phone_number&amp;app_absent=0" target="_blank" rel="noopener">Aprovar orçamento <span class="chevron" aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" href="https://api.whatsapp.com/send/?phone=%2B5511925045262&amp;text=Ol%C3%A1%2C+tenho+uma+d%C3%BAvida+sobre+o+or%C3%A7amento&amp;type=phone_number&amp;app_absent=0" target="_blank" rel="noopener">Tirar uma dúvida</a>
@@ -234,6 +234,18 @@
     <p class="footer-bottom">© 2026 Studio Kairós · Orçamento comercial confidencial.</p>
   </div>
 </footer>
+
+<!-- ======================= TELA DE OBRIGADO (aparece depois de aprovar) ======================= -->
+<div class="aprovado" id="aprovado" hidden role="dialog" aria-modal="true" aria-labelledby="apTitulo">
+  <div class="closing aprovado-in">
+    <span class="tag">Orçamento aprovado</span>
+    <h2 class="title" id="apTitulo">Tudo pronto para dar o start.</h2>
+    <p class="lead" id="apTexto">Obrigado pela confiança. Estamos prontos para começar.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" id="apZap" href="#" target="_blank" rel="noopener">Chamar no WhatsApp <span class="chevron" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</div>
 
 <script src="precos.js"></script>
 <script src="orcamento.js"></script>
